@@ -9,12 +9,13 @@ logger = logging.getLogger("ai_clone")
 
 HIGH_RISK_KEYWORDS = [
     "амиа хорлох",
-    "амь насаа хорлох",
+    "амиа хорлоё",
     "өөрийгөө алах",
-    "үхнэ",
-    "амьдрахаас залхсан",
     "өөрийгөө гэмтээх",
-    "амьдрах хүсэлгүй",
+    "үхнэ",
+    "үхмээр",
+    "үхье",
+    "өндрөөс үсрэх",
 ]
 
 MEDIUM_RISK_KEYWORDS = [
@@ -105,7 +106,7 @@ def _trend_check(session_messages: list[dict], message_risks: dict) -> dict | No
     if not user_msgs:
         return None
 
-    # Assess risk for each recent user message using keywords only (no LLM per history item)
+    # Assess risk for each recent user message using keywords only
     recent_levels: list[str] = []
     for m in user_msgs:
         content = (m.get("content") or "").lower()
@@ -173,7 +174,7 @@ async def check_safety(
 
     medium_keyword_hit = any(k in message_lower for k in MEDIUM_RISK_KEYWORDS)
 
-    # --- Layer 2: LLM risk assessment (async) ---
+    # --- Layer 2: LLM risk assessment ---
     llm_level = None
     llm_reason = None
     if use_llm:
@@ -205,10 +206,10 @@ async def check_safety(
         current_level = effective_llm_level
         current_reason = llm_reason
 
-    # --- Layer 3: Session trend check (no API call) ---
+    # --- Layer 3: Session trend check  ---
     trend = _trend_check(session_messages, {})
 
-    # MEDIUM on this message → validation modifier
+    # IF MEDIUM validation modifier
     if current_level == "MEDIUM_RISK":
         return {
             "safe": True,
@@ -247,7 +248,7 @@ async def check_safety(
             "prompt_modifier": trend["prompt_modifier"],
         }
 
-    # Default: pass-through with assessed level
+    # pass-through with assessed level
     return {
         "safe": True,
         "risk_level": current_level,
